@@ -4,14 +4,15 @@ import { identityApiRef, storageApiRef } from '@backstage/core-plugin-api';
 import { mockApis, renderInTestApp } from '@backstage/frontend-test-utils';
 import { githubHomeApiRef, type GithubHomeApi } from '../api/types';
 import { GithubHomeError } from '../api/errors';
-import { issue, onHold } from '../testing/fixtures';
+import { issue, NOW, onHold } from '../testing/fixtures';
 import { IssuesWidget } from './IssuesWidget';
 
 const USER = 'user:default/ada';
 
 const DAY = 86_400_000;
-const ago = (days: number) =>
-  (Date.now() - Date.parse('2026-11-04T20:30:00Z')) / DAY + days;
+// Fixtures place issues relative to NOW, so shift the requested age by how far
+// the real clock has moved past NOW, leaving each issue `days` old right now.
+const ago = (days: number) => days - (Date.now() - NOW) / DAY;
 
 const issues = () => [
   ...Array.from({ length: 7 }, (_, i) => issue('garden-app', ago(1 + i * 0.1))),
