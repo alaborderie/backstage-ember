@@ -119,11 +119,10 @@ There is no package dependency between the two repositories.
 - **Agent links.** A pull request from `cloud-agent/<id>` links to
   `/cloud-agents/agents/ag_<id>`.
 - **Tokens.** The theme sets BUI variables under
-  `body[data-theme-name='ember']`. Components read BUI variables, and these
-  `--ember-*` variables where BUI has no token: `--ember-fg-tertiary`,
-  `--ember-line-input`, `--ember-accent-fg`, `--ember-scrim`, `--ember-e-1`
-  to `--ember-e-3`, `--ember-d-*` durations, `--ember-ease-out`,
-  `--ember-ease-inout`, `--ember-ease-spring` and `--ember-target`.
+  `body[data-theme-name='ember']`. Components read BUI variables, and
+  `--ember-*` variables where BUI has no token. `emberVariables` in
+  `plugins/app-module-ember/src/theme/cssVariables.ts` lists them, and
+  `cssVariables.test.ts` fails on any reference that does not resolve.
 
 ## Develop
 
