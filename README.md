@@ -12,7 +12,8 @@ directories are Yarn workspaces. Nothing is published to npm.
 
 Both are `createFrontendModule` packages for the new frontend system, built
 against Backstage 1.56 (`@backstage/frontend-plugin-api` 0.18, `@backstage/ui`
-0.19). They use public blueprints and component overrides only.
+0.19). They use public blueprints and component overrides, not forks, and
+`eslint-boundaries.js` rejects imports of package internals.
 
 ## Install in the app
 
@@ -107,7 +108,7 @@ the App needs **Issues: read**, **Pull requests: read**, **Checks: read** and
 
 ## Contracts with cloud-agents
 
-There is no package dependency between the two repositories.
+The repositories share no package; `eslint-boundaries.js` rejects such imports.
 
 - **Hand to agent.** Each issue row links to
   `/cloud-agents/new?repo=<owner>/<name>&issue=<number>&title=<encoded title>`.
