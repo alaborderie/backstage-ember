@@ -68,10 +68,7 @@ export const buiVariables: Readonly<Record<`--bui-${string}`, string>> = {
   '--bui-shadow': e.e2,
 };
 
-/**
- * Ember tokens that have no BUI equivalent. Components read them with a BUI
- * fallback, for example `var(--ember-fg-tertiary, var(--bui-fg-secondary))`.
- */
+/** Ember tokens with no BUI equivalent; cssVariables.test.ts checks every reference. */
 export const emberVariables: Readonly<Record<`--ember-${string}`, string>> = {
   '--ember-fg-tertiary': c.fg3,
   '--ember-line-input': c.lineInput,

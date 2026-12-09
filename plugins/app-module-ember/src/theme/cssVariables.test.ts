@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
 import { buiVariables, emberStylesheet, emberVariables } from './cssVariables';
 import { emberTokens } from './tokens';
 
@@ -54,6 +54,78 @@ describe('Ember stylesheet', () => {
     expect(
       Object.keys(emberVariables).every(name => name.startsWith('--ember-')),
     ).toBe(true);
+  });
+});
+
+describe('CSS variable references', () => {
+  const pluginsDir = join(__dirname, '..', '..', '..');
+  const repoDir = join(pluginsDir, '..');
+  const self = join(__dirname, 'cssVariables.ts');
+  const bui = readFileSync(
+    join(dirname(require.resolve('@backstage/ui')), 'css', 'styles.css'),
+    'utf8',
+  );
+  const emberFile = 'plugins/app-module-ember/src/theme/cssVariables.ts';
+
+  function sourceFiles(dir: string): string[] {
+    return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) return sourceFiles(path);
+      const wanted =
+        /\.(css|tsx?)$/.test(entry.name) && !/\.test\./.test(entry.name);
+      return wanted && path !== self ? [path] : [];
+    });
+  }
+
+  function problems(): string[] {
+    const found: string[] = [];
+    const files = readdirSync(pluginsDir).flatMap(name =>
+      sourceFiles(join(pluginsDir, name, 'src')),
+    );
+    for (const file of files) {
+      const text = readFileSync(file, 'utf8');
+      for (const match of text.matchAll(/var\(\s*(--[\w-]+)/g)) {
+        const [opening, name = ''] = match;
+        const start = match.index ?? 0;
+        let depth = 1;
+        let end = start + opening.length;
+        while (depth > 0 && end < text.length) {
+          if (text[end] === '(') depth++;
+          if (text[end] === ')') depth--;
+          end++;
+        }
+        const hasFallback = text.slice(start, end).includes(',');
+        const line = text.slice(0, start).split('\n').length;
+        const where = `${relative(repoDir, file)}:${line}  var(${name}…)  `;
+        if (name.startsWith('--ember-')) {
+          if (!(name in emberVariables)) {
+            found.push(
+              `${where}not defined by emberVariables in ${emberFile}, so it silently uses its fallback. Add it there or correct the name.`,
+            );
+          }
+          if (!hasFallback) {
+            found.push(
+              `${where}has no fallback, so it breaks without the Ember theme. Add one, e.g. var(${name}, <bui token>).`,
+            );
+          }
+        } else if (name.startsWith('--bui-')) {
+          if (!bui.includes(`${name}:`)) {
+            found.push(
+              `${where}is not defined by @backstage/ui styles.css, so it resolves to nothing. Correct the name.`,
+            );
+          }
+        } else if (!hasFallback && !text.includes(`${name}:`)) {
+          found.push(
+            `${where}is not declared in this file and has no fallback. Declare ${name}: or add a fallback.`,
+          );
+        }
+      }
+    }
+    return found;
+  }
+
+  it('resolves every var() reference in the plugins', () => {
+    expect(problems()).toEqual([]);
   });
 });
 
